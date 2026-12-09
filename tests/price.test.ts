@@ -29,6 +29,7 @@ describe('mobilesales price parser', () => {
     ['10.欲售價格：NT$32000 面交折2000', 'NT$32,000'],
     ['10.欲售價格：<span>NT$</span>25000', 'NT$25,000'],
     ['10.欲售價格：\nNT$18000', 'NT$18,000'],
+    ['10.欲售價格：NT$100', 'NT$100'],
   ])('parses %s', (line, price) => {
     expect(parseMobileSalesPrice(article(line))).toBe(price);
   });
@@ -39,14 +40,8 @@ describe('mobilesales price parser', () => {
     '7.欲徵價格：\n256G NT28000\n512G NT32000',
     '10.欲售價格：NT$30000 降價25000',
     '10.欲售價格：NT$35000 / NT$32000',
-    '10.欲售價格：NT$100',
   ])('omits an ambiguous or unrelated price: %s', (line) => {
-    // The low amount case below is valid at 100, so check it separately.
-    if (line.endsWith('NT$100')) {
-      expect(parseMobileSalesPrice(article(line))).toBe('NT$100');
-    } else {
-      expect(parseMobileSalesPrice(article(line))).toBeUndefined();
-    }
+    expect(parseMobileSalesPrice(article(line))).toBeUndefined();
   });
 
   it('omits duplicated price fields and ignores comments', () => {
@@ -65,7 +60,7 @@ describe('article price fetch', () => {
   const env = { USER_AGENT: 'PttAlertor-test' } as Env;
 
   it('uses only the www.ptt.cc article URL and parses a valid response', async () => {
-    const fetcher = vi.fn(async () => ({ ok: true, text: async () => article('10.欲售價格：NT$18000') }));
+    const fetcher = vi.fn(async (_input: unknown, _init?: unknown) => ({ ok: true, text: async () => article('10.欲售價格：NT$18000') }));
     vi.stubGlobal('fetch', fetcher);
     expect(await fetchMobileSalesPrice(env, URL)).toBe('NT$18,000');
     expect(fetcher).toHaveBeenCalledOnce();
@@ -111,7 +106,7 @@ function setupMatch(board: string, keyword: string) {
 
 describe('matcher price enrichment', () => {
   it('fetches once after a successful mobilesales Telegram match', async () => {
-    const fetcher = vi.fn(async () => ({ ok: true, text: async () => article('10.欲售價格：NT$18000') }));
+    const fetcher = vi.fn(async (_input: unknown, _init?: unknown) => ({ ok: true, text: async () => article('10.欲售價格：NT$18000') }));
     vi.stubGlobal('fetch', fetcher);
     const { env, batch, queued, msg } = setupMatch('mobilesales', 'pixel');
     await handleArticleBatch(batch, env);
