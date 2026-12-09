@@ -1,4 +1,5 @@
 import type { Env, ArticleEvent, DispatchEvent, Channel } from '../env';
+import { fetchMobileSalesPrice } from '../crawler/price';
 
 interface BindingRow {
   user_id: string;
@@ -13,6 +14,24 @@ export async function handleArticleBatch(
   for (const msg of batch.messages) {
     try {
       const matches = await findMatches(env, msg.body);
+      // Enrich only matching mobilesales Telegram alerts, once per article.
+      // Price failures must never prevent the original alert from being queued.
+      if (msg.body.board.toLowerCase() === 'mobilesales' &&
+          matches.some((match) => match.channel === 'telegram')) {
+        try {
+          const priceText = await fetchMobileSalesPrice(env, msg.body.url);
+          if (priceText) {
+            for (const match of matches) {
+              if (match.channel === 'telegram') match.payload.priceText = priceText;
+            }
+          }
+        } catch (err) {
+          console.warn('mobilesales price lookup skipped', {
+            articleId: msg.body.articleId,
+            reason: err instanceof Error ? err.message : 'unknown',
+          });
+        }
+      }
       // Enqueue first; ack only after the downstream queue accepted the matches.
       // Otherwise a failed sendBatch silently drops notifications.
       for (let i = 0; i < matches.length; i += 100) {
