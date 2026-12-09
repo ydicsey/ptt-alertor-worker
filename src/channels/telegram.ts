@@ -28,6 +28,7 @@ function formatMessage(evt: DispatchEvent): string {
   return [
     firstLine,
     esc(payload.title),
+    ...(payload.priceText ? ['💰 ' + esc(payload.priceText)] : []),
     `— ${esc(payload.author)}`,
     esc(payload.url),
   ].join('\n');
