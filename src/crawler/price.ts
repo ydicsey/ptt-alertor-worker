@@ -34,6 +34,25 @@ export function parseMobileSalesPrice(html: string): string | undefined {
     value = (remainder.split('\n').find((line) => line.trim()) ?? '').trim();
   }
 
+  // If the price section continues onto following lines, avoid reporting only
+  // the first amount of a multi-item post. Stop at the next template field.
+  const field = fields[0];
+  const following = text.slice((field?.index ?? 0) + (field?.[0].length ?? 0)).split('\n').slice(1);
+  let skipValueLine = !(field?.[1] ?? '').trim();
+  for (const line of following) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    if (skipValueLine) {
+      skipValueLine = false;
+      continue;
+    }
+    if (/^(?:\d{1,2}[.．、][ \t]*)?[^\s：:]{2,30}[：:]/.test(trimmed) ||
+        /^--/.test(trimmed)) break;
+    if (/(?:NTD?\s*\$?|新[臺台]幣|\$)\s*\d{3,7}|\b\d{4,7}\b/i.test(trimmed)) {
+      return undefined;
+    }
+  }
+
   const match = PRICE.exec(value);
   if (!match) return undefined;
   const first = Number((match[1] ?? '').replace(/,/g, ''));
