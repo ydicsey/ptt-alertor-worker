@@ -40,6 +40,7 @@ describe('mobilesales price parser', () => {
     '7.欲徵價格：\n256G NT28000\n512G NT32000',
     '10.欲售價格：NT$30000 降價25000',
     '10.欲售價格：NT$35000 / NT$32000',
+    '10.欲售價格：NT$25000\n512G NT$32000',
   ])('omits an ambiguous or unrelated price: %s', (line) => {
     expect(parseMobileSalesPrice(article(line))).toBeUndefined();
   });
