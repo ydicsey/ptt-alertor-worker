@@ -36,6 +36,7 @@ export interface NotifyPayload {
   author: string;
   url: string;
   matchReasons: string[];
+  priceText?: string;
 }
 
 export interface DispatchEvent {
